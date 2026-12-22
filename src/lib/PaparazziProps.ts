@@ -1,6 +1,10 @@
 import { Flags, Interfaces } from "@oclif/core";
 import { Flag } from "@oclif/core/interfaces";
 
+export const DEFAULT_WIDTH = 1920;
+export const DEFAULT_HEIGHT = 1080;
+export const DEFAULT_SCALE = 1;
+
 export const FLAGS: {
     [key: string]: Flag<any>
 } = {
@@ -14,17 +18,17 @@ export const FLAGS: {
     width: Flags.integer({
         char: "w",
         description: "Width of the output images.",
-        default: 1920
+        default: DEFAULT_WIDTH
     }),
     height: Flags.integer({
         char: "h",
         description: "Height of the output images.",
-        default: 1080
+        default: DEFAULT_HEIGHT
     }),
     scale: Flags.integer({
         char: "s",
         description: "Scale factor for the rendered website.",
-        default: 1
+        default: DEFAULT_SCALE
     }),
     delay: Flags.integer({
         char: "d",
