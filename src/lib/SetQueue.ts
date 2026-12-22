@@ -1,9 +1,11 @@
 export default class SetQueue<T> {
   private queue: Array<T> = [];
+  private seen = new Set<T>();
   private index = 0;
 
   push(item: T): void {
-    if (!this.queue.includes(item)) {
+    if (!this.seen.has(item)) {
+      this.seen.add(item);
       this.queue.push(item);
     }
   }
