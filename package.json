@@ -49,10 +49,10 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "@vitest/coverage-v8": "^4.1.8",
+    "@vitest/coverage-v8": "^4.1.12",
     "oxlint": "^1.60.0",
     "typescript": "^7.0.2",
-    "vitest": "^4.1.8",
+    "vitest": "^4.1.12",
     "vitest-mock-extended": "^6.0.1"
   }
 }
