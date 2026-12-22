@@ -29,8 +29,7 @@
       "target": "./dist/commands/index.js"
     },
     "plugins": [
-      "@oclif/plugin-help",
-      "@oclif/plugin-plugins"
+      "@oclif/plugin-help"
     ]
   },
   "scripts": {
@@ -43,8 +42,7 @@
   },
   "dependencies": {
     "@oclif/core": "^5.1.12",
-    "@oclif/plugin-help": "^6.0.0",
-    "@oclif/plugin-plugins": "^7.0.16",
+    "@oclif/plugin-help": "^7.0.16",
     "playwright": "^1.50.0"
   },
   "devDependencies": {
