@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import { Page } from "playwright";
 import { PaparazziProps } from "./PaparazziProps.js";
 import SetQueue from "./SetQueue.js";
@@ -16,7 +17,7 @@ export type ScreenshotProps = {
 }
 
 export async function screenshot(props: ScreenshotProps) {
-  const fileName = props.url.replace(/\//g, "_");
+  const fileName = urlToFileName(props.url);
   await props.page.goto(props.url);
   await props.page.waitForTimeout(props.baseProps.delay);
   await props.page.screenshot({
@@ -24,6 +25,22 @@ export async function screenshot(props: ScreenshotProps) {
     type: "png",
     fullPage: props.baseProps["full-page"]
   });
+}
+
+/**
+ * Build a safe, unique file name for a URL. Different URLs can map to the
+ * same characters once `/` is replaced (e.g. /a/b vs /a_b) and raw URLs can
+ * contain characters that are invalid in file names, so append a short hash
+ * of the original URL.
+ */
+export function urlToFileName(url: string): string {
+  const slug = url
+    .replace(/^[a-zA-Z][a-zA-Z\d+.-]*:\/\//, "")
+    .replace(/[^a-zA-Z0-9.-]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 100) || "page";
+  const hash = createHash("sha256").update(url).digest("hex").slice(0, 8);
+  return `${slug}-${hash}`;
 }
 
 export type AddLinksProps = {
