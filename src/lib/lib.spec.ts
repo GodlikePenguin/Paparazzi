@@ -119,4 +119,59 @@ describe("addLinks()", () => {
     expect(setQueue.push).toHaveBeenNthCalledWith(2, "http://example.com/another");
     expect(setQueue.push).toHaveBeenNthCalledWith(3, "http://example.com/another");
   })
+
+  it("should strip bare trailing and nested hashes when ignoreAnchors is true", async () => {
+    page.$$eval.mockResolvedValue([
+      "http://example.com/page#",
+      "http://example.com/page#a#b"
+    ]);
+
+    await addLinks({
+      page: page,
+      queue: setQueue,
+      allowedHosts: ["example.com"],
+      baseProps: {
+        ...defaultConfig,
+        "ignore-anchors": true
+      }
+    })
+
+    expect(setQueue.push).toHaveBeenNthCalledWith(1, "http://example.com/page");
+    expect(setQueue.push).toHaveBeenNthCalledWith(2, "http://example.com/page");
+  })
+
+  it("should skip non-http(s) links even when allowAllHosts is true", async () => {
+    page.$$eval.mockResolvedValue([
+      "mailto:someone@example.com",
+      "tel:12345",
+      "javascript:void(0)",
+      "http://example.com"
+    ]);
+
+    await addLinks({
+      page: page,
+      queue: setQueue,
+      allowedHosts: [],
+      baseProps: {
+        ...defaultConfig,
+        "allow-all-hosts": true
+      }
+    })
+
+    expect(setQueue.push).toHaveBeenCalledTimes(1);
+    expect(setQueue.push).toHaveBeenCalledWith("http://example.com");
+  })
+
+  it("should match allowed hosts ignoring www.", async () => {
+    page.$$eval.mockResolvedValue(["https://www.example.com/page"]);
+
+    await addLinks({
+      page: page,
+      queue: setQueue,
+      allowedHosts: ["example.com"],
+      baseProps: defaultConfig
+    })
+
+    expect(setQueue.push).toHaveBeenCalledWith("https://www.example.com/page");
+  })
 })

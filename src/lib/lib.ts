@@ -40,15 +40,22 @@ export async function addLinks(props: AddLinksProps) {
   for (const l of links) {
     try {
       const ul = new URL(l);
+      // Only crawl web pages. mailto:, tel:, javascript:, etc. are not navigable.
+      if (ul.protocol !== "http:" && ul.protocol !== "https:") {
+        continue;
+      }
       if (!props.baseProps["allow-all-hosts"] && !props.allowedHosts.includes(stripPrefix(ul.hostname, "www.").trim())) {
         continue;
       }
       if (props.baseProps["ignore-anchors"]) {
-        props.queue.push(l.substring(0, l.lastIndexOf("#")) || l);
+        // Strip everything from the first "#", including bare trailing "#"
+        // and fragments that themselves contain "#".
+        const withoutAnchor = l.split("#")[0];
+        props.queue.push(withoutAnchor || l);
       } else {
         props.queue.push(l);
       }
-    } catch (e) {
+    } catch {
       console.log(`Could not parse ${l}, skipping.`)
     }
   }
