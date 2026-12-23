@@ -1,9 +1,9 @@
-import { Browser, chromium, devices, Page, ViewportSize } from "playwright";
+import { Browser, BrowserContextOptions, chromium, devices, Page, ViewportSize } from "playwright";
 import fs from "fs";
 import { URL } from "url";
 import { addLinks, screenshot, SetQueue, stripPrefix } from "../lib/index.js";
 import { ux, Command } from "@oclif/core"
-import { FLAGS, PaparazziProps } from "../lib/PaparazziProps.js";
+import { DEFAULT_HEIGHT, DEFAULT_SCALE, DEFAULT_WIDTH, FLAGS, PaparazziProps } from "../lib/PaparazziProps.js";
 
 // Defining the type locally as it is not exported from Playwright
 type DeviceDescriptor = {
@@ -82,17 +82,25 @@ export class Paparazzi extends Command {
 
     async setupPage(realDevice: DeviceDescriptor | undefined, flags: PaparazziProps): Promise<Page> {
         this.browser = await chromium.launch();
-        let context = await this.browser.newContext({
-            viewport: {
-                height: flags.height,
-                width: flags.width
-            },
-            userAgent: flags["user-agent"],
-            deviceScaleFactor: flags.scale
-        });
-        if (realDevice !== undefined) context = await this.browser.newContext({
-            ...realDevice
-        });
+        const contextOptions: BrowserContextOptions = realDevice !== undefined
+            ? {
+                viewport: (flags.width !== DEFAULT_WIDTH || flags.height !== DEFAULT_HEIGHT)
+                    ? { width: flags.width, height: flags.height }
+                    : realDevice.viewport,
+                userAgent: flags["user-agent"] ?? realDevice.userAgent,
+                deviceScaleFactor: flags.scale !== DEFAULT_SCALE ? flags.scale : realDevice.deviceScaleFactor,
+                isMobile: realDevice.isMobile,
+                hasTouch: realDevice.hasTouch,
+            }
+            : {
+                viewport: {
+                    height: flags.height,
+                    width: flags.width
+                },
+                userAgent: flags["user-agent"],
+                deviceScaleFactor: flags.scale
+            };
+        const context = await this.browser.newContext(contextOptions);
         return await context.newPage();
     }
 
