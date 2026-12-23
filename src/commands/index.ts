@@ -1,7 +1,6 @@
 import { Browser, BrowserContextOptions, chromium, devices, Page, ViewportSize } from "playwright";
 import fs from "fs";
-import { URL } from "url";
-import { addLinks, screenshot, SetQueue, stripPrefix } from "../lib/index.js";
+import { addLinks, normalizeUrl, screenshot, SetQueue, stripPrefix } from "../lib/index.js";
 import { ux, Command } from "@oclif/core"
 import { DEFAULT_HEIGHT, DEFAULT_SCALE, DEFAULT_WIDTH, FLAGS, PaparazziProps } from "../lib/PaparazziProps.js";
 
@@ -39,19 +38,15 @@ export class Paparazzi extends Command {
 
         const realDevice = await this.setupDevice(flags);
 
-        if (!fs.existsSync(flags.output)) {
-            fs.mkdirSync(flags.output);
-        }
-
         const q = new SetQueue<string>();
 
-        const page = await this.setupPage(realDevice, flags);
-
-        const allowedHosts = [];
+        const allowedHosts: string[] = [];
         for (const arg of argv) {
-            let url = arg as string
-            if (!url.startsWith("http")) {
-                url = "https://" + url;
+            let url: string;
+            try {
+                url = normalizeUrl(arg as string);
+            } catch (error) {
+                this.error(`Invalid URL "${arg}": ${error instanceof Error ? error.message : String(error)}`, { exit: 1 });
             }
             //ignore www. so we're more versatile
             //needs .trim to remove white space too
@@ -59,7 +54,11 @@ export class Paparazzi extends Command {
             q.push(url);
         }
 
+        fs.mkdirSync(flags.output, { recursive: true });
+
         if (!flags["allow-all-hosts"]) console.log(`Only snapping pages from: ${allowedHosts}`);
+
+        const page = await this.setupPage(realDevice, flags);
 
         await this.takeScreenshots(q, page, flags, allowedHosts);
 

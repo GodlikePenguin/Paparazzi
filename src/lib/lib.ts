@@ -9,6 +9,20 @@ export function stripPrefix(base: string, prefix: string): string {
   return base;
 }
 
+export function normalizeUrl(input: string): string {
+  const trimmed = input.trim();
+  if (!trimmed) {
+    throw new Error("URL cannot be empty");
+  }
+  const hasProtocol = /^[a-zA-Z][a-zA-Z\d+.-]*:\/\//.test(trimmed);
+  const candidate = hasProtocol ? trimmed : `https://${trimmed}`;
+  const url = new URL(candidate);
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error(`Unsupported protocol "${url.protocol}"`);
+  }
+  return url.toString();
+}
+
 export type ScreenshotProps = {
   page: Page,
   url: string,
