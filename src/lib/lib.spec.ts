@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { mock, MockProxy } from "vitest-mock-extended";
 import type { Page } from "playwright";
-import { addLinks, screenshot } from "./lib.js"
+import { addLinks, normalizeUrl, screenshot } from "./lib.js"
 import { PaparazziProps } from "./PaparazziProps.js";
 import SetQueue from "./SetQueue.js";
 
@@ -33,6 +33,28 @@ describe("screenshot()", () => {
     expect(page.goto).toHaveBeenCalledWith(url);
     expect(page.waitForTimeout).toHaveBeenCalledWith(defaultConfig.delay);
     expect(page.screenshot).toHaveBeenCalledTimes(1);
+  })
+});
+
+describe("normalizeUrl()", () => {
+  it("should add https:// when no protocol is provided", () => {
+    expect(normalizeUrl("example.com")).toEqual("https://example.com/");
+  })
+
+  it("should preserve http://", () => {
+    expect(normalizeUrl("http://example.com/path")).toEqual("http://example.com/path");
+  })
+
+  it("should keep host:port URLs intact", () => {
+    expect(normalizeUrl("localhost:8080/page")).toEqual("https://localhost:8080/page");
+  })
+
+  it("should reject unsupported protocols", () => {
+    expect(() => normalizeUrl("ftp://example.com")).toThrow();
+  })
+
+  it("should reject empty input", () => {
+    expect(() => normalizeUrl("   ")).toThrow();
   })
 });
 
