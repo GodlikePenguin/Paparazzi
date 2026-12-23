@@ -105,21 +105,33 @@ export class Paparazzi extends Command {
     }
 
     async takeScreenshots(q: SetQueue<string>, page: Page, flags: PaparazziProps, allowedHosts: string[]) {
+        let failed = 0;
         while (!q.empty()) {
             const url = q.pop();
+            let success = false;
             ux.action.start(`Snapping ${url}`);
-            await screenshot({
-                page: page,
-                url: url,
-                baseProps: flags
-            });
-            await addLinks({
-                page: page,
-                queue: q,
-                allowedHosts: allowedHosts,
-                baseProps: flags
-            });
-            ux.action.stop();
+            try {
+                await screenshot({
+                    page: page,
+                    url: url,
+                    baseProps: flags
+                });
+                await addLinks({
+                    page: page,
+                    queue: q,
+                    allowedHosts: allowedHosts,
+                    baseProps: flags
+                });
+                success = true;
+            } catch (error) {
+                failed++;
+                this.warn(`Failed to snap ${url}: ${error instanceof Error ? error.message : String(error)}`);
+            } finally {
+                ux.action.stop(success ? undefined : "failed");
+            }
+        }
+        if (failed > 0) {
+            this.warn(`${failed} page(s) could not be snapped`);
         }
     }
 
