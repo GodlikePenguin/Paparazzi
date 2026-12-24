@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { mock, MockProxy } from "vitest-mock-extended";
-import type { Page } from "playwright";
+import type { Page, Response } from "playwright";
 import { addLinks, normalizeUrl, screenshot } from "./lib.js"
 import { PaparazziProps } from "./PaparazziProps.js";
 import SetQueue from "./SetQueue.js";
@@ -32,6 +32,36 @@ describe("screenshot()", () => {
 
     expect(page.goto).toHaveBeenCalledWith(url);
     expect(page.waitForTimeout).toHaveBeenCalledWith(defaultConfig.delay);
+    expect(page.screenshot).toHaveBeenCalledTimes(1);
+  })
+
+  it("should throw without taking a screenshot when the response is an HTTP error", async () => {
+    const page = mock<Page>();
+    const response = mock<Response>();
+    response.status.mockReturnValue(404);
+    page.goto.mockResolvedValue(response);
+
+    await expect(screenshot({
+      page: page,
+      url: "https://example.com/missing",
+      baseProps: defaultConfig
+    })).rejects.toThrow("HTTP 404");
+
+    expect(page.screenshot).not.toHaveBeenCalled();
+  })
+
+  it("should snapshot pages that respond successfully", async () => {
+    const page = mock<Page>();
+    const response = mock<Response>();
+    response.status.mockReturnValue(200);
+    page.goto.mockResolvedValue(response);
+
+    await screenshot({
+      page: page,
+      url: "https://example.com/",
+      baseProps: defaultConfig
+    });
+
     expect(page.screenshot).toHaveBeenCalledTimes(1);
   })
 });
