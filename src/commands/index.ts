@@ -1,6 +1,6 @@
 import { Browser, BrowserContextOptions, chromium, devices, Page, ViewportSize } from "playwright";
 import fs from "fs";
-import { addLinks, normalizeUrl, screenshot, SetQueue, stripPrefix } from "../lib/index.js";
+import { addLinks, canonicalizeUrl, normalizeUrl, screenshot, SetQueue, stripPrefix } from "../lib/index.js";
 import { ux, Command } from "@oclif/core"
 import { DEFAULT_HEIGHT, DEFAULT_SCALE, DEFAULT_WIDTH, FLAGS, PaparazziProps } from "../lib/PaparazziProps.js";
 
@@ -44,7 +44,7 @@ export class Paparazzi extends Command {
         for (const arg of argv) {
             let url: string;
             try {
-                url = normalizeUrl(arg as string);
+                url = canonicalizeUrl(normalizeUrl(arg as string));
             } catch (error) {
                 this.error(`Invalid URL "${arg}": ${error instanceof Error ? error.message : String(error)}`, { exit: 1 });
             }
