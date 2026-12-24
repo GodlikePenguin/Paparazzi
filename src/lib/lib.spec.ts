@@ -61,7 +61,7 @@ describe("normalizeUrl()", () => {
 describe("addLinks()", () => {
   let setQueue: MockProxy<SetQueue<string>>;
   let page: MockProxy<Page>;
-  const linksToScrape = ["http://example.com", "http://example.com/another", "http://example.com/another#anchor"];
+  const linksToScrape = ["http://example.com/", "http://example.com/another", "http://example.com/another#anchor"];
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -137,7 +137,7 @@ describe("addLinks()", () => {
     })
 
     expect(setQueue.push).toHaveBeenCalledTimes(3);
-    expect(setQueue.push).toHaveBeenNthCalledWith(1, "http://example.com");
+    expect(setQueue.push).toHaveBeenNthCalledWith(1, "http://example.com/");
     expect(setQueue.push).toHaveBeenNthCalledWith(2, "http://example.com/another");
     expect(setQueue.push).toHaveBeenNthCalledWith(3, "http://example.com/another");
   })
@@ -167,7 +167,7 @@ describe("addLinks()", () => {
       "mailto:someone@example.com",
       "tel:12345",
       "javascript:void(0)",
-      "http://example.com"
+      "http://example.com/"
     ]);
 
     await addLinks({
@@ -181,7 +181,7 @@ describe("addLinks()", () => {
     })
 
     expect(setQueue.push).toHaveBeenCalledTimes(1);
-    expect(setQueue.push).toHaveBeenCalledWith("http://example.com");
+    expect(setQueue.push).toHaveBeenCalledWith("http://example.com/");
   })
 
   it("should match allowed hosts ignoring www.", async () => {
@@ -195,5 +195,28 @@ describe("addLinks()", () => {
     })
 
     expect(setQueue.push).toHaveBeenCalledWith("https://www.example.com/page");
+  })
+
+  it("should canonicalize links before adding them to the queue", async () => {
+    page.$$eval.mockResolvedValue([
+      "http://example.com/another/",
+      "http://example.com/another",
+      "http://example.com/a//b",
+      "http://example.com/a/b",
+      "http://example.com/page/#team"
+    ]);
+
+    await addLinks({
+      page: page,
+      queue: setQueue,
+      allowedHosts: ["example.com"],
+      baseProps: defaultConfig
+    })
+
+    expect(setQueue.push).toHaveBeenNthCalledWith(1, "http://example.com/another");
+    expect(setQueue.push).toHaveBeenNthCalledWith(2, "http://example.com/another");
+    expect(setQueue.push).toHaveBeenNthCalledWith(3, "http://example.com/a/b");
+    expect(setQueue.push).toHaveBeenNthCalledWith(4, "http://example.com/a/b");
+    expect(setQueue.push).toHaveBeenNthCalledWith(5, "http://example.com/page#team");
   })
 })
