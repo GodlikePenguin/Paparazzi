@@ -23,6 +23,19 @@ export function normalizeUrl(input: string): string {
   return url.toString();
 }
 
+/**
+ * Normalize a URL so equivalent links compare equal in the crawl queue.
+ * Collapses duplicate and trailing slashes in the path while preserving
+ * query strings and anchors. The URL constructor already lower-cases the
+ * host and removes default ports.
+ */
+export function canonicalizeUrl(input: string): string {
+  const url = new URL(input);
+  const path = url.pathname.replace(/\/{2,}/g, "/");
+  url.pathname = path.length > 1 ? path.replace(/\/+$/, "") : "/";
+  return url.toString();
+}
+
 export type ScreenshotProps = {
   page: Page,
   url: string,
@@ -65,9 +78,9 @@ export async function addLinks(props: AddLinksProps) {
         // Strip everything from the first "#", including bare trailing "#"
         // and fragments that themselves contain "#".
         const withoutAnchor = l.split("#")[0];
-        props.queue.push(withoutAnchor || l);
+        props.queue.push(canonicalizeUrl(withoutAnchor || l));
       } else {
-        props.queue.push(l);
+        props.queue.push(canonicalizeUrl(l));
       }
     } catch {
       console.log(`Could not parse ${l}, skipping.`)
