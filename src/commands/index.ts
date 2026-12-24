@@ -1,4 +1,4 @@
-import { Browser, BrowserContextOptions, chromium, devices, Page, ViewportSize } from "playwright";
+import { Browser, BrowserContext, BrowserContextOptions, chromium, devices, Page, ViewportSize } from "playwright";
 import fs from "fs";
 import { addLinks, normalizeUrl, screenshot, SetQueue, stripPrefix } from "../lib/index.js";
 import { ux, Command } from "@oclif/core"
@@ -23,6 +23,7 @@ export class Paparazzi extends Command {
     static strict = false;
 
     private browser: Browser | undefined;
+    private context: BrowserContext | undefined;
 
     async run(): Promise<void> {
         const { flags, argv } = await this.parse(Paparazzi);
@@ -60,12 +61,16 @@ export class Paparazzi extends Command {
 
         const page = await this.setupPage(realDevice, flags);
 
-        await this.takeScreenshots(q, page, flags, allowedHosts);
+        const result = await this.takeScreenshots(q, page, flags, allowedHosts);
 
-        this.log(`Finished taking ${q.size()} snaps`);
+        this.log(`Finished taking ${result.snapped} snaps${result.failed > 0 ? ` (${result.failed} failed)` : ""}`);
 
-        await page.close();
+        await result.page.close();
         await this.browser?.close();
+
+        if (result.failed > 0) {
+            process.exitCode = 1;
+        }
     }
 
     async setupDevice(flags: PaparazziProps): Promise<DeviceDescriptor | undefined> {
@@ -99,11 +104,24 @@ export class Paparazzi extends Command {
                 userAgent: flags["user-agent"],
                 deviceScaleFactor: flags.scale
             };
-        const context = await this.browser.newContext(contextOptions);
-        return await context.newPage();
+        this.context = await this.browser.newContext(contextOptions);
+        return await this.context.newPage();
     }
 
-    async takeScreenshots(q: SetQueue<string>, page: Page, flags: PaparazziProps, allowedHosts: string[]) {
+    private async replacePage(page: Page): Promise<Page> {
+        try {
+            await page.close();
+        } catch {
+            // The page may already be unusable after a failed navigation.
+        }
+        if (!this.context) {
+            throw new Error("Cannot replace page: browser context is not available");
+        }
+        return await this.context.newPage();
+    }
+
+    async takeScreenshots(q: SetQueue<string>, page: Page, flags: PaparazziProps, allowedHosts: string[]): Promise<{ snapped: number; failed: number; page: Page }> {
+        let snapped = 0;
         let failed = 0;
         while (!q.empty()) {
             const url = q.pop();
@@ -115,6 +133,7 @@ export class Paparazzi extends Command {
                     url: url,
                     baseProps: flags
                 });
+                snapped++;
                 await addLinks({
                     page: page,
                     queue: q,
@@ -125,6 +144,9 @@ export class Paparazzi extends Command {
             } catch (error) {
                 failed++;
                 this.warn(`Failed to snap ${url}: ${error instanceof Error ? error.message : String(error)}`);
+                // A failed navigation can leave Chromium on a chrome-error:// page with a
+                // pending navigation that interrupts the next goto on the same page.
+                page = await this.replacePage(page);
             } finally {
                 ux.action.stop(success ? undefined : "failed");
             }
@@ -132,6 +154,7 @@ export class Paparazzi extends Command {
         if (failed > 0) {
             this.warn(`${failed} page(s) could not be snapped`);
         }
+        return { snapped, failed, page };
     }
 
     async finally(): Promise<void> {
