@@ -44,3 +44,7 @@ DESCRIPTION
 ```
 
 The full set of options can be found using `paparazzi-cli --help`
+
+## Exit codes
+- `0` — all requested pages were snapped successfully.
+- `1` — one or more pages could not be snapped (or the input was invalid).
