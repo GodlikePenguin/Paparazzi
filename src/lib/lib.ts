@@ -9,6 +9,11 @@ export function stripPrefix(base: string, prefix: string): string {
   return base;
 }
 
+function isLocalHostname(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host === "::1" || host.endsWith(".local");
+}
+
 export function normalizeUrl(input: string): string {
   const trimmed = input.trim();
   if (!trimmed) {
@@ -19,6 +24,9 @@ export function normalizeUrl(input: string): string {
   const url = new URL(candidate);
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new Error(`Unsupported protocol "${url.protocol}"`);
+  }
+  if (!hasProtocol && isLocalHostname(url.hostname)) {
+    url.protocol = "http:";
   }
   return url.toString();
 }
@@ -31,7 +39,10 @@ export type ScreenshotProps = {
 
 export async function screenshot(props: ScreenshotProps) {
   const fileName = props.url.replace(/\//g, "_");
-  await props.page.goto(props.url);
+  const response = await props.page.goto(props.url);
+  if (response && response.status() >= 400) {
+    throw new Error(`HTTP ${response.status()}`);
+  }
   await props.page.waitForTimeout(props.baseProps.delay);
   await props.page.screenshot({
     path: `${props.baseProps.output}/${fileName}.png`,

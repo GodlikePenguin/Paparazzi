@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { mock, MockProxy } from "vitest-mock-extended";
-import type { Page } from "playwright";
+import type { Page, Response } from "playwright";
 import { addLinks, normalizeUrl, screenshot } from "./lib.js"
 import { PaparazziProps } from "./PaparazziProps.js";
 import SetQueue from "./SetQueue.js";
@@ -34,6 +34,36 @@ describe("screenshot()", () => {
     expect(page.waitForTimeout).toHaveBeenCalledWith(defaultConfig.delay);
     expect(page.screenshot).toHaveBeenCalledTimes(1);
   })
+
+  it("should throw without taking a screenshot when the response is an HTTP error", async () => {
+    const page = mock<Page>();
+    const response = mock<Response>();
+    response.status.mockReturnValue(404);
+    page.goto.mockResolvedValue(response);
+
+    await expect(screenshot({
+      page: page,
+      url: "https://example.com/missing",
+      baseProps: defaultConfig
+    })).rejects.toThrow("HTTP 404");
+
+    expect(page.screenshot).not.toHaveBeenCalled();
+  })
+
+  it("should snapshot pages that respond successfully", async () => {
+    const page = mock<Page>();
+    const response = mock<Response>();
+    response.status.mockReturnValue(200);
+    page.goto.mockResolvedValue(response);
+
+    await screenshot({
+      page: page,
+      url: "https://example.com/",
+      baseProps: defaultConfig
+    });
+
+    expect(page.screenshot).toHaveBeenCalledTimes(1);
+  })
 });
 
 describe("normalizeUrl()", () => {
@@ -45,8 +75,15 @@ describe("normalizeUrl()", () => {
     expect(normalizeUrl("http://example.com/path")).toEqual("http://example.com/path");
   })
 
-  it("should keep host:port URLs intact", () => {
-    expect(normalizeUrl("localhost:8080/page")).toEqual("https://localhost:8080/page");
+  it("should default protocol-less local hosts to http", () => {
+    expect(normalizeUrl("localhost:8080/page")).toEqual("http://localhost:8080/page");
+    expect(normalizeUrl("127.0.0.1:8765/page")).toEqual("http://127.0.0.1:8765/page");
+    expect(normalizeUrl("[::1]:8080/page")).toEqual("http://[::1]:8080/page");
+    expect(normalizeUrl("dev.local:3000/page")).toEqual("http://dev.local:3000/page");
+  })
+
+  it("should keep https for protocol-less non-local hosts", () => {
+    expect(normalizeUrl("example.com:8080/page")).toEqual("https://example.com:8080/page");
   })
 
   it("should reject unsupported protocols", () => {
