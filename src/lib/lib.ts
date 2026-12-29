@@ -31,7 +31,10 @@ export type ScreenshotProps = {
 
 export async function screenshot(props: ScreenshotProps) {
   const fileName = props.url.replace(/\//g, "_");
-  await props.page.goto(props.url);
+  const response = await props.page.goto(props.url);
+  if (response && response.status() >= 400) {
+    throw new Error(`HTTP ${response.status()}`);
+  }
   await props.page.waitForTimeout(props.baseProps.delay);
   await props.page.screenshot({
     path: `${props.baseProps.output}/${fileName}.png`,
