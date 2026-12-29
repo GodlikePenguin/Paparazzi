@@ -37,6 +37,12 @@ jobs:
       - name: Run the tests
         run: npm run test
 
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run CLI end-to-end test
+        run: npm run test:e2e
+
       - name: Run tests with coverage
         run: npx vitest --coverage.enabled true
 
