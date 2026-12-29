@@ -34,8 +34,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Run the tests
-        run: npm run test
+      - name: Run tests with coverage
+        id: coverage
+        run: npx vitest run --coverage.enabled true
 
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
@@ -43,9 +44,6 @@ jobs:
       - name: Run CLI end-to-end test
         run: npm run test:e2e
 
-      - name: Run tests with coverage
-        run: npx vitest --coverage.enabled true
-
       - name: Report Coverage
         uses: davelosert/vitest-coverage-report-action@v2
-        if: always()
+        if: always() && (steps.coverage.outcome == 'success' || steps.coverage.outcome == 'failure')
