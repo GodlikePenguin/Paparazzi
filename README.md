@@ -48,3 +48,18 @@ The full set of options can be found using `paparazzi-cli --help`
 ## Exit codes
 - `0` — all requested pages were snapped successfully.
 - `1` — one or more pages could not be snapped (or the input was invalid).
+
+## End-to-end test
+
+The CLI end-to-end test serves local fixture pages and checks the screenshots
+produced by a real Chromium browser. Install the project dependencies and
+Chromium, then run:
+
+```bash
+npm ci
+npx playwright install chromium
+npm run test:e2e
+```
+
+On Linux, Chromium may also require system packages; use
+`npx playwright install --with-deps chromium` to install them.
