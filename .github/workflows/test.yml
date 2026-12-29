@@ -5,7 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: write
+    outputs:
+      coverage-artifact: ${{ steps.upload-coverage.outputs.artifact-id }}
     env:
       PUPPETEER_SKIP_DOWNLOAD: true
     steps:
@@ -44,6 +45,32 @@ jobs:
       - name: Run CLI end-to-end test
         run: npm run test:e2e
 
+      - name: Upload coverage
+        id: upload-coverage
+        if: always() && (steps.coverage.outcome == 'success' || steps.coverage.outcome == 'failure')
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage/
+          if-no-files-found: ignore
+          retention-days: 1
+
+  report-coverage:
+    needs: test
+    if: always() && needs.test.outputs.coverage-artifact != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: coverage
+          path: coverage
       - name: Report Coverage
         uses: davelosert/vitest-coverage-report-action@v2
-        if: always() && (steps.coverage.outcome == 'success' || steps.coverage.outcome == 'failure')
+        with:
+          comment-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && 'pr' || 'none' }}
